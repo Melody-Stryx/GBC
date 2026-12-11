@@ -12,12 +12,13 @@
 #include "gb/types.h"
 #include "gb/hardware.h"
 #include "gb/gb.h"
+#include "gb/cgb.h"
 #include "gbtext.h"
 
 #define SCREEN_W 20
 #define SCREEN_H 18
 
-/* Custom background tiles 0-12. Text font starts at tile 0x20. */
+/* Scene tiles 0-20. Text font starts at tile 0x20. */
 static const uint8_t scene_tiles[] = {
   /* 0: empty sky */
   0x00,0x00, 0x00,0x00, 0x00,0x00, 0x00,0x00,
@@ -69,8 +70,46 @@ static const uint8_t scene_tiles[] = {
 
   /* 12: dust cloud */
   0x00,0x00, 0x00,0x00, 0x18,0x00, 0x3C,0x00,
-  0x7E,0x00, 0xFF,0x00, 0x7E,0x00, 0x00,0x00
+  0x7E,0x00, 0xFF,0x00, 0x7E,0x00, 0x00,0x00,
+
+  /* 13 grass, 14 sky, 15 mountain, 16 bark, 17 leaves, 18 path,
+     19 pebble, 20 Dogear-like blue silhouette from Newbie reference. */
+  0x00,0x00,0x00,0x00,0x08,0x00,0x00,0x00,0x00,0x00,0x20,0x00,0x00,0x00,0x00,0x00,
+  0xFF,0x00,0xFF,0x00,0xFF,0x00,0xFF,0x00,0xFF,0x00,0xFF,0x00,0xFF,0x00,0xFF,0x00,
+  0x00,0x00,0x10,0x00,0x38,0x00,0x7C,0x00,0xFE,0x00,0xFF,0x00,0xFF,0x00,0xFF,0x00,
+  0x3C,0x00,0x3C,0x00,0x7E,0x00,0x7E,0x00,0x3C,0x00,0x3C,0x00,0x7E,0x00,0x7E,0x00,
+  0x18,0x00,0x3C,0x00,0x7E,0x00,0xFF,0x00,0x7E,0x00,0xFF,0x00,0x3C,0x00,0x18,0x00,
+  0x00,0x00,0x00,0x00,0x10,0x00,0x00,0x00,0x00,0x00,0x04,0x00,0x00,0x00,0x00,0x00,
+  0x00,0x00,0x00,0x00,0x18,0x00,0x3C,0x00,0x3C,0x00,0x18,0x00,0x00,0x00,0x00,0x00,
+  0x00,0x00,0x18,0x00,0x3C,0x00,0x7E,0x00,0x5A,0x00,0x7E,0x00,0x24,0x00,0x24,0x00
 };
+
+static const palette_color_t gbc_palettes[32] = {
+  RGB(1,2,9), RGB(7,12,24), RGB(18,23,29), RGB(31,31,31),
+  RGB(5,13,4), RGB(10,22,5), RGB(20,29,8), RGB(30,31,13),
+  RGB(9,5,3), RGB(17,10,5), RGB(25,16,8), RGB(30,23,13),
+  RGB(3,10,23), RGB(5,19,30), RGB(14,26,31), RGB(31,31,29),
+  RGB(5,3,2), RGB(12,7,4), RGB(20,13,7), RGB(28,21,12),
+  RGB(4,10,3), RGB(9,18,4), RGB(18,25,6), RGB(28,27,10),
+  RGB(5,7,12), RGB(12,15,20), RGB(21,24,27), RGB(30,31,31),
+  RGB(1,3,10), RGB(5,12,24), RGB(13,22,29), RGB(31,25,9)
+};
+
+static void put_colored_tile(uint8_t x, uint8_t y, uint8_t tile, uint8_t palette) {
+  VBK_REG = 0;
+  set_bkg_tile_xy(x, y, tile);
+  VBK_REG = 1;
+  set_bkg_tile_xy(x, y, palette);
+  VBK_REG = 0;
+}
+
+static void fill_colored_rect(uint8_t x, uint8_t y, uint8_t w, uint8_t h,
+                              uint8_t tile, uint8_t palette) {
+  uint8_t xx, yy;
+  for (yy = y; yy < (uint8_t)(y + h); ++yy)
+    for (xx = x; xx < (uint8_t)(x + w); ++xx)
+      put_colored_tile(xx, yy, tile, palette);
+}
 
 static void wait_frames(uint8_t frames) {
   while (frames--) wait_vbl_done();
@@ -228,13 +267,62 @@ static void animate_fall(void) {
   wait_frames(35);
 }
 
+static void draw_newbie_screen(void) {
+  uint8_t x;
+
+  clear_scene();
+
+  /* Newbie Screen 1: forest path, grassy clearing and distant mountains. */
+  fill_colored_rect(0, 0, 20, 8, 14, 3);
+  fill_colored_rect(0, 7, 20, 11, 13, 1);
+
+  /* Distant mountain peaks and the low morning sun. */
+  for (x = 3; x < 7; ++x) put_colored_tile(x, 5, 15, 6);
+  for (x = 13; x < 17; ++x) put_colored_tile(x, 5, 15, 6);
+  put_colored_tile(10, 3, 11, 3);
+  put_colored_tile(11, 3, 11, 3);
+
+  /* Large trees frame the clearing, as in the Wiki's Newbie image. */
+  fill_colored_rect(0, 3, 2, 10, 16, 4);
+  fill_colored_rect(1, 0, 3, 4, 17, 5);
+  fill_colored_rect(5, 2, 1, 7, 16, 4);
+  fill_colored_rect(4, 0, 3, 3, 17, 5);
+  fill_colored_rect(17, 1, 2, 12, 16, 4);
+  fill_colored_rect(16, 0, 4, 3, 17, 5);
+  fill_colored_rect(12, 3, 1, 6, 16, 4);
+
+  /* Winding brown dirt road. */
+  fill_colored_rect(0, 10, 4, 3, 18, 2);
+  fill_colored_rect(3, 9, 5, 3, 18, 2);
+  fill_colored_rect(7, 8, 5, 3, 18, 2);
+  fill_colored_rect(11, 9, 4, 3, 18, 2);
+  fill_colored_rect(14, 10, 4, 3, 18, 2);
+  fill_colored_rect(17, 12, 3, 3, 18, 2);
+
+  /* Stones along the path and the two figures visible in the reference. */
+  put_colored_tile(4, 14, 19, 6);
+  put_colored_tile(6, 13, 19, 6);
+  put_colored_tile(13, 13, 19, 6);
+  put_colored_tile(15, 14, 19, 6);
+  put_colored_tile(6, 9, 7, 7);
+  put_colored_tile(6, 10, 7, 7);
+  put_colored_tile(17, 11, 20, 7);
+  put_str(17, 9, "!");
+}
+
+static void transition_to_newbie(void) {
+  wait_frames(25);
+  draw_newbie_screen();
+}
+
 void main(void) {
   DISPLAY_OFF;
 
   BGP_REG = 0xE4;
   OBP0_REG = OBP1_REG = 0xE4;
 
-  set_bkg_data(0, 13, scene_tiles);
+  set_bkg_data(0, 21, scene_tiles);
+  set_bkg_palette(0, 8, gbc_palettes);
   font_init();
 
   SHOW_BKG;
@@ -257,7 +345,7 @@ void main(void) {
 
   show_title();
   animate_fall();
+  transition_to_newbie();
 
-  /* Prototype ends on the aftermath; Newbie is the next map milestone. */
   while (1) wait_vbl_done();
 }
