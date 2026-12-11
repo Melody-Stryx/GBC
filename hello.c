@@ -201,23 +201,25 @@ static void animate_fall(void) {
   /* Sunrise appears as the fall begins. */
   set_bkg_tile_xy(15, 2, 11);
 
-  /* The Hero drops down the mountainside. */
+  /* The jutting rock is visible before the Hero reaches it. */
+  set_bkg_tile_xy(12, 12, 10);
+
+  /* The Hero drops, strikes the rock, then bounces farther down. */
   for (frame = 0; frame < 5; ++frame) {
     uint8_t x = (uint8_t)(9 + frame);
-    uint8_t y = (uint8_t)(7 + frame * 2);
+    uint8_t y;
 
-    if (frame == 0) set_bkg_tile_xy(9, 7, 8);
-    else set_bkg_tile_xy((uint8_t)(8 + frame), (uint8_t)(5 + (frame - 1) * 2), 0);
+    if (frame < 3) y = (uint8_t)(7 + frame * 2);
+    else y = (uint8_t)(12 + (frame - 3) * 2);
 
     draw_hero(x, y, 7);
     wait_frames(12);
     set_bkg_tile_xy(x, y, 0);
 
-    /* The jutting rock breaks away during the fall. */
-    if (frame == 2) {
-      set_bkg_tile_xy(12, 12, 10);
-      wait_frames(8);
+    if (frame == 3) {
+      /* Impact breaks the jutting rock away. */
       set_bkg_tile_xy(12, 12, 0);
+      wait_frames(5);
     }
   }
 
