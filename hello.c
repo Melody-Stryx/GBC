@@ -313,28 +313,23 @@ static void draw_newbie_screen(void) {
   VBK_REG = 0;
 }
 
-/* A compact 8x16 player character made from two 8x8 hardware sprites. */
+/* One 8x8 player sprite, aligned to the background tile grid. */
 static const uint8_t player_tiles[] = {
-  /* Upper half: hair, face and shoulders. */
-  0x3C,0x3C, 0x7E,0x42, 0x7E,0x5A, 0x3C,0x3C,
-  0x18,0x18, 0x3C,0x3C, 0x7E,0x7E, 0x66,0x66,
-  /* Lower half: tunic and boots. */
-  0x66,0x66, 0x7E,0x7E, 0x3C,0x3C, 0x3C,0x3C,
-  0x24,0x24, 0x24,0x24, 0x66,0x66, 0x66,0x66
+  0x18,0x18, 0x3C,0x24, 0x3C,0x3C, 0x18,0x18,
+  0x3C,0x3C, 0x7E,0x7E, 0x66,0x66, 0x42,0x42
 };
 
 static const palette_color_t player_palette[4] = {
   RGB(0,0,0), RGB(25,20,13), RGB(8,15,27), RGB(29,25,18)
 };
 
-static uint8_t player_x = 76;
-static uint8_t player_y = 88;
+/* Coordinates are tile positions, not pixels. */
+static uint8_t player_tile_x = 9;
+static uint8_t player_tile_y = 10;
 
 static void draw_player(void) {
   set_sprite_tile(0, 0);
-  set_sprite_tile(1, 1);
-  move_sprite(0, player_x + 8, player_y + 16);
-  move_sprite(1, player_x + 8, player_y + 24);
+  move_sprite(0, (player_tile_x * 8) + 8, (player_tile_y * 8) + 16);
 }
 
 static void run_newbie_controls(void) {
@@ -342,10 +337,10 @@ static void run_newbie_controls(void) {
   while (1) {
     keys = joypad();
 
-    if ((keys & J_LEFT) && player_x > 0) --player_x;
-    if ((keys & J_RIGHT) && player_x < 152) ++player_x;
-    if ((keys & J_UP) && player_y > 16) --player_y;
-    if ((keys & J_DOWN) && player_y < 112) ++player_y;
+    if ((keys & J_LEFT) && player_tile_x > 0) --player_tile_x;
+    if ((keys & J_RIGHT) && player_tile_x < 19) ++player_tile_x;
+    if ((keys & J_UP) && player_tile_y > 2) --player_tile_y;
+    if ((keys & J_DOWN) && player_tile_y < 17) ++player_tile_y;
 
     draw_player();
     wait_vbl_done();
@@ -355,7 +350,7 @@ static void run_newbie_controls(void) {
 static void transition_to_newbie(void) {
   wait_frames(25);
   draw_newbie_screen();
-  set_sprite_data(0, 2, player_tiles);
+  set_sprite_data(0, 1, player_tiles);
   set_sprite_palette(0, 1, player_palette);
   SHOW_SPRITES;
   draw_player();
