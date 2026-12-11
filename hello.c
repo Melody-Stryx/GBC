@@ -4,9 +4,8 @@
  * Source for story order and wording:
  * https://aqwwiki.wikidot.com/legend-foretold
  *
- * The Wiki documents the scene beats, but not exact frame timings or
- * pixel artwork. Timing and the monochrome pixel-art treatment below
- * are implementation choices, not claims about the original Flash scene.
+ * The Wiki documents the scene beats and the Newbie destination.
+ * Pixel artwork, palette choices and timing are GBC adaptations.
  */
 
 #include <stdint.h>
