@@ -85,14 +85,14 @@ static const uint8_t scene_tiles[] = {
 };
 
 static const palette_color_t gbc_palettes[32] = {
-  RGB(1,2,9), RGB(7,12,24), RGB(18,23,29), RGB(31,31,31),
+  RGB(1,2,9), RGB(7,12,24), RGB(23,26,29), RGB(0,0,0),
   RGB(5,13,4), RGB(10,22,5), RGB(20,29,8), RGB(30,31,13),
   RGB(9,5,3), RGB(17,10,5), RGB(25,16,8), RGB(30,23,13),
   RGB(3,10,23), RGB(5,19,30), RGB(14,26,31), RGB(31,31,29),
   RGB(5,3,2), RGB(12,7,4), RGB(20,13,7), RGB(28,21,12),
   RGB(4,10,3), RGB(9,18,4), RGB(18,25,6), RGB(28,27,10),
   RGB(5,7,12), RGB(12,15,20), RGB(21,24,27), RGB(30,31,31),
-  RGB(1,3,10), RGB(5,12,24), RGB(13,22,29), RGB(31,25,9)
+  RGB(1,3,10), RGB(5,12,24), RGB(31,4,3), RGB(31,25,9)
 };
 
 static void put_colored_tile(uint8_t x, uint8_t y, uint8_t tile, uint8_t palette) {
@@ -308,6 +308,9 @@ static void draw_newbie_screen(void) {
   put_colored_tile(6, 10, 7, 7);
   put_colored_tile(17, 11, 20, 7);
   put_str(17, 9, "!");
+  VBK_REG = 1;
+  set_bkg_tile_xy(17, 9, 7);
+  VBK_REG = 0;
 }
 
 static void transition_to_newbie(void) {
