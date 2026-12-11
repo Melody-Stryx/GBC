@@ -187,7 +187,19 @@ static void animate_fall(void) {
   clear_scene();
   draw_castle();
   draw_cliff();
-  set_bkg_tile_xy(15, 2, 11); /* sunrise */
+  draw_hero(9, 7, 8);
+
+  /* The post-title lightning strike sends the Hero over the cliff. */
+  set_bkg_tile_xy(10, 4, 9);
+  wait_frames(5);
+  set_bkg_tile_xy(10, 4, 0);
+  wait_frames(3);
+  set_bkg_tile_xy(10, 4, 9);
+  wait_frames(5);
+  set_bkg_tile_xy(10, 4, 0);
+
+  /* Sunrise appears as the fall begins. */
+  set_bkg_tile_xy(15, 2, 11);
 
   /* The Hero drops down the mountainside. */
   for (frame = 0; frame < 5; ++frame) {
