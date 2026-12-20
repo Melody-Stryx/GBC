@@ -111,8 +111,17 @@ static void fill_colored_rect(uint8_t x, uint8_t y, uint8_t w, uint8_t h,
       put_colored_tile(xx, yy, tile, palette);
 }
 
-static void wait_frames(uint8_t frames) {
-  while (frames--) wait_vbl_done();
+static uint8_t intro_skip_requested = 0;
+
+static uint8_t wait_frames(uint8_t frames) {
+  while (frames--) {
+    if (joypad() & J_START) {
+      intro_skip_requested = 1;
+      return 1;
+    }
+    wait_vbl_done();
+  }
+  return 0;
 }
 
 static void clear_scene(void) {
@@ -197,6 +206,7 @@ static void show_first_narration(void) {
   put_str(3, 13, "Legend fortold");
   put_str(5, 14, "foretold...");
   wait_frames(105);
+  if (intro_skip_requested) return;
 
   clear_caption();
   put_str(3, 13, "In the time of");
@@ -252,12 +262,14 @@ static void animate_fall(void) {
 
     draw_hero(x, y, 7);
     wait_frames(12);
+    if (intro_skip_requested) return;
     set_bkg_tile_xy(x, y, 0);
 
     if (frame == 3) {
       /* Impact breaks the jutting rock away. */
       set_bkg_tile_xy(12, 12, 0);
       wait_frames(5);
+      if (intro_skip_requested) return;
     }
   }
 
@@ -405,7 +417,6 @@ static void run_newbie_controls(void) {
 }
 
 static void transition_to_newbie(void) {
-  wait_frames(25);
   draw_newbie_screen();
   set_sprite_data(0, 1, player_tiles);
   set_sprite_palette(0, 1, player_palette);
@@ -428,22 +439,31 @@ void main(void) {
 
   draw_opening_scene();
   show_first_narration();
+  if (intro_skip_requested) goto intro_done;
+
   show_second_narration();
+  if (intro_skip_requested) goto intro_done;
 
   /* Lightning flashes as the Hero raises their left arm. */
   draw_hero(9, 7, 8);
   set_bkg_tile_xy(10, 4, 9);
   wait_frames(5);
+  if (intro_skip_requested) goto intro_done;
   set_bkg_tile_xy(10, 4, 0);
   wait_frames(5);
+  if (intro_skip_requested) goto intro_done;
   set_bkg_tile_xy(10, 4, 9);
   wait_frames(5);
+  if (intro_skip_requested) goto intro_done;
   set_bkg_tile_xy(10, 4, 0);
   wait_frames(25);
+  if (intro_skip_requested) goto intro_done;
 
   show_title();
+  if (intro_skip_requested) goto intro_done;
   animate_fall();
-  transition_to_newbie();
 
+intro_done:
+  transition_to_newbie();
   run_newbie_controls();
 }
