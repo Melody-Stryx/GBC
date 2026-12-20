@@ -363,6 +363,27 @@ static const palette_color_t player_palette[4] = {
   RGB(0,0,0), RGB(25,20,13), RGB(8,15,27), RGB(29,25,18)
 };
 
+/* First Dogear quest state. */
+static uint8_t jars_of_slime = 0;
+static uint8_t jars_quest_state = 0; /* 0 unaccepted, 1 active, 2 ready, 3 claimed */
+static uint16_t player_gold = 0;
+static uint16_t player_exp = 0;
+static uint8_t player_hp = 20;
+
+static const uint8_t slime_sprite_tiles[] = {
+  0x00,0x00, 0x18,0x18, 0x3C,0x24, 0x7E,0x42,
+  0x7E,0x7E, 0x7E,0x5A, 0x3C,0x3C, 0x00,0x00
+};
+static const palette_color_t slime_palette[4] = {
+  RGB(0,0,0), RGB(2,12,4), RGB(8,25,9), RGB(19,31,16)
+};
+
+/* Two Newbie Slimes; defeated ones respawn after a short delay. */
+static const uint8_t slime_x[2] = { 3, 5 };
+static const uint8_t slime_y[2] = { 11, 12 };
+static uint8_t slime_alive[2] = { 1, 1 };
+static uint8_t slime_respawn[2] = { 0, 0 };
+
 /* Coordinates are tile positions, not pixels. */
 static uint8_t player_tile_x = 9;
 static uint8_t player_tile_y = 10;
@@ -396,6 +417,10 @@ static uint8_t newbie_tile_blocked(uint8_t x, uint8_t y) {
       (x == 13 && y == 13) ||
       (x == 15 && y == 14)) return 1;
 
+  /* Living Slimes occupy their map tiles. */
+  if (slime_alive[0] && x == slime_x[0] && y == slime_y[0]) return 1;
+  if (slime_alive[1] && x == slime_x[1] && y == slime_y[1]) return 1;
+
   return 0;
 }
 
@@ -417,18 +442,169 @@ static void wait_for_a_release(void) {
 }
 
 static void show_dogear_dialogue(void) {
-  /* The quest titles are documented on AQW Wiki; quest logic comes later. */
   clear_caption();
   put_str(1, 13, "Dogear");
-  put_str(1, 14, "Jars of Slime");
-  put_str(1, 15, "Sneevil Boxes");
-  put_str(1, 16, "Behind the Bush?");
-  put_str(1, 17, "A: Close");
-  wait_for_a_release();
-  while (!(joypad() & J_A)) wait_vbl_done();
-  wait_for_a_release();
+
+  if (jars_quest_state == 0) {
+    put_str(1, 14, "Jars of Slime");
+    put_str(1, 15, "Bring me 8 jars!");
+    put_str(1, 16, "A: Accept");
+    put_str(1, 17, "B: Leave");
+    wait_for_a_release();
+    while (1) {
+      uint8_t choice = joypad();
+      if (choice & J_A) {
+        jars_quest_state = 1;
+        wait_for_a_release();
+        break;
+      }
+      if (choice & J_B) {
+        wait_for_a_release();
+        break;
+      }
+      wait_vbl_done();
+    }
+  } else if (jars_quest_state == 1) {
+    put_str(1, 14, "Jars of Slime");
+    put_str(1, 15, "Collected:");
+    put_char(11, 15, (char)('0' + jars_of_slime));
+    put_str(13, 15, "/8");
+    put_str(1, 17, "A: Close");
+    wait_for_a_release();
+    while (!(joypad() & J_A)) wait_vbl_done();
+    wait_for_a_release();
+  } else if (jars_quest_state == 2) {
+    put_str(1, 14, "That's the lot!");
+    put_str(1, 15, "50 Gold / 50 XP");
+    put_str(1, 17, "A: Claim");
+    wait_for_a_release();
+    while (!(joypad() & J_A)) wait_vbl_done();
+    wait_for_a_release();
+    player_gold += 50;
+    player_exp += 50;
+    jars_quest_state = 3;
+  } else {
+    put_str(1, 14, "Thanks, Hero!");
+    put_str(1, 15, "Quest complete.");
+    put_str(1, 17, "A: Close");
+    wait_for_a_release();
+    while (!(joypad() & J_A)) wait_vbl_done();
+    wait_for_a_release();
+  }
+
   clear_caption();
-  put_str(0, 17, "                    ");
+}
+
+static void draw_slimes(void) {
+  uint8_t i;
+  for (i = 0; i < 2; ++i) {
+    if (slime_alive[i]) {
+      set_sprite_tile((uint8_t)(i + 1), 8);
+      move_sprite((uint8_t)(i + 1),
+                  (slime_x[i] * 8) + 8, (slime_y[i] * 8) + 16);
+    } else {
+      move_sprite((uint8_t)(i + 1), 0, 0);
+    }
+  }
+}
+
+static void update_slime_respawns(void) {
+  uint8_t i;
+  for (i = 0; i < 2; ++i) {
+    if (!slime_alive[i] && slime_respawn[i] > 0) {
+      --slime_respawn[i];
+      if (slime_respawn[i] == 0) slime_alive[i] = 1;
+    }
+  }
+  draw_slimes();
+}
+
+static uint8_t adjacent_slime(void) {
+  uint8_t i;
+  for (i = 0; i < 2; ++i) {
+    if (slime_alive[i]) {
+      uint8_t dx = (player_tile_x > slime_x[i]) ?
+        (uint8_t)(player_tile_x - slime_x[i]) :
+        (uint8_t)(slime_x[i] - player_tile_x);
+      uint8_t dy = (player_tile_y > slime_y[i]) ?
+        (uint8_t)(player_tile_y - slime_y[i]) :
+        (uint8_t)(slime_y[i] - player_tile_y);
+      if ((dx == 1 && dy == 0) || (dx == 0 && dy == 1)) return (uint8_t)(i + 1);
+    }
+  }
+  return 0;
+}
+
+/*
+ * Compact real-time battle adaptation:
+ * A triggers the Hero's attack; the Slime attacks on its own timer.
+ * These prototype HP/damage values are game-balance choices, not AQW stats.
+ */
+static void fight_slime(uint8_t slime_index) {
+  uint8_t slime_hp = 12;
+  uint8_t attack_cooldown = 0;
+  uint8_t enemy_timer = 0;
+  uint8_t previous_keys = 0;
+  uint8_t keys;
+  uint8_t index = (uint8_t)(slime_index - 1);
+
+  clear_caption();
+  put_str(1, 13, "SLIME!");
+  put_str(1, 14, "A: Attack");
+  put_str(1, 15, "Hero HP: 20");
+  put_str(1, 16, "Slime HP: 12");
+
+  while (slime_hp > 0 && player_hp > 0) {
+    keys = joypad();
+    update_slime_respawns();
+
+    if ((keys & J_A) && !(previous_keys & J_A) && attack_cooldown == 0) {
+      if (slime_hp > 4) slime_hp -= 4;
+      else slime_hp = 0;
+      attack_cooldown = 15;
+      put_char(10, 16, (char)('0' + (slime_hp / 10)));
+      put_char(11, 16, (char)('0' + (slime_hp % 10)));
+    }
+
+    if (attack_cooldown > 0) --attack_cooldown;
+
+    ++enemy_timer;
+    if (enemy_timer >= 50) {
+      enemy_timer = 0;
+      if (player_hp > 2) player_hp -= 2;
+      else player_hp = 0;
+      put_char(10, 15, (char)('0' + (player_hp / 10)));
+      put_char(11, 15, (char)('0' + (player_hp % 10)));
+    }
+
+    previous_keys = keys;
+    wait_vbl_done();
+  }
+
+  if (slime_hp == 0) {
+    slime_alive[index] = 0;
+    slime_respawn[index] = 90;
+    if (jars_quest_state == 1 && jars_of_slime < 8) {
+      ++jars_of_slime;
+      if (jars_of_slime == 8) jars_quest_state = 2;
+      clear_caption();
+      put_str(1, 14, "Jar of Slime!");
+      put_str(1, 15, "Collected:");
+      put_char(11, 15, (char)('0' + jars_of_slime));
+      put_str(13, 15, "/8");
+    } else {
+      clear_caption();
+      put_str(1, 14, "Slime defeated!");
+    }
+  } else {
+    clear_caption();
+    put_str(1, 14, "You were defeated.");
+    player_hp = 20;
+  }
+
+  wait_frames(60);
+  clear_caption();
+  draw_slimes();
 }
 
 static void run_newbie_controls(void) {
@@ -440,6 +616,13 @@ static void run_newbie_controls(void) {
 
   while (1) {
     keys = joypad();
+
+    if ((keys & J_A) && jars_quest_state == 1 && adjacent_slime()) {
+      wait_for_a_release();
+      fight_slime(adjacent_slime());
+      draw_player();
+      continue;
+    }
 
     if ((keys & J_A) && dogear_is_adjacent()) {
       show_dogear_dialogue();
@@ -494,9 +677,12 @@ static void run_newbie_controls(void) {
 static void transition_to_newbie(void) {
   draw_newbie_screen();
   set_sprite_data(0, 8, player_tiles);
+  set_sprite_data(8, 1, slime_sprite_tiles);
   set_sprite_palette(0, 1, player_palette);
+  set_sprite_palette(1, 1, slime_palette);
   SHOW_SPRITES;
   draw_player();
+  draw_slimes();
 }
 
 void main(void) {
