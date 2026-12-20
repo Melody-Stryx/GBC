@@ -404,6 +404,33 @@ static void draw_player(void) {
   move_sprite(0, (player_tile_x * 8) + 8, (player_tile_y * 8) + 16);
 }
 
+static uint8_t dogear_is_adjacent(void) {
+  if (player_tile_x == 16 && player_tile_y == 11) return 1;
+  if (player_tile_x == 18 && player_tile_y == 11) return 1;
+  if (player_tile_x == 17 && player_tile_y == 10) return 1;
+  if (player_tile_x == 17 && player_tile_y == 12) return 1;
+  return 0;
+}
+
+static void wait_for_a_release(void) {
+  while (joypad() & J_A) wait_vbl_done();
+}
+
+static void show_dogear_dialogue(void) {
+  /* The quest titles are documented on AQW Wiki; quest logic comes later. */
+  clear_caption();
+  put_str(1, 13, "Dogear");
+  put_str(1, 14, "Jars of Slime");
+  put_str(1, 15, "Sneevil Boxes");
+  put_str(1, 16, "Behind the Bush?");
+  put_str(1, 17, "A: Close");
+  wait_for_a_release();
+  while (!(joypad() & J_A)) wait_vbl_done();
+  wait_for_a_release();
+  clear_caption();
+  put_str(0, 17, "                    ");
+}
+
 static void run_newbie_controls(void) {
   uint8_t keys;
   uint8_t next_x;
@@ -413,6 +440,14 @@ static void run_newbie_controls(void) {
 
   while (1) {
     keys = joypad();
+
+    if ((keys & J_A) && dogear_is_adjacent()) {
+      show_dogear_dialogue();
+      draw_player();
+      wait_vbl_done();
+      continue;
+    }
+
     direction_held = keys & (J_LEFT | J_RIGHT | J_UP | J_DOWN);
 
     if (!direction_held) {
