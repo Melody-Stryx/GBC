@@ -625,12 +625,11 @@ static void update_combat(uint8_t pressed) {
   index = (uint8_t)(target_slime - 1);
   if (!slime_alive[index]) {
     target_slime = 0;
-    clear_caption();
     return;
   }
 
   if (player_is_adjacent_to(index)) {
-    /* First basic attack is immediate; later attacks follow the cooldown. */
+    /* Both sides use AQW's base two-second auto-attack cooldown. */
     if (++auto_attack_timer >= 120) {
       auto_attack_timer = 0;
       damage_target(4);
@@ -664,10 +663,9 @@ static void update_combat(uint8_t pressed) {
       }
     }
   } else {
-    /* Keep target selected while out of range; show that it is out of reach. */
+    /* Keep target selected while out of range; pause both attack cycles. */
     auto_attack_timer = 0;
     enemy_attack_timer = 0;
-    put_str(0, 17, "Target out of range ");
   }
 
   update_combat_hud();
