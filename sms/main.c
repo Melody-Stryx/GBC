@@ -251,13 +251,13 @@ static void animate_fall(void) {
   if (intro_skipped) return;
   fill_rect(16, 5, 1, 4, TILE_SKY);
   fill_rect(27, 2, 2, 2, TILE_SUN);
-  fill_rect(22, 16, 2, 1, TILE_STONE);
+  fill_rect(18, 16, 2, 1, TILE_STONE);
 
   for (frame = 0; frame < 6; ++frame) {
     SMS_initSprites();
     SMS_addSprite((unsigned char)(112 + frame * 8),
                   (unsigned char)(80 + frame * 13), SPR_HERO_RAISED);
-    if (frame == 3) fill_rect(22, 16, 2, 1, TILE_SKY);
+    if (frame == 4) fill_rect(18, 16, 2, 1, TILE_SKY);
     SMS_waitForVBlank();
     SMS_copySpritestoSAT();
     if (SMS_getKeysStatus() & PORT_A_KEY_1) {
@@ -326,7 +326,7 @@ static unsigned char blocked(unsigned char x, unsigned char y) {
       (x == 7 && y >= 4 && y <= 8) ||
       (x == 21 && y >= 4 && y <= 8) ||
       (x >= 29 && y >= 5 && y <= 13)) return 1;
-  if ((x == 5 && y == 19) || (x == 12 && y == 18) ||
+  if ((x == 27 && y == 14) ||\n      (x == 5 && y == 19) || (x == 12 && y == 18) ||
       (x == 20 && y == 19) || (x == 25 && y == 12)) return 1;
   if (slime_alive[0] && x == slime_x[0] && y == slime_y[0]) return 1;
   if (slime_alive[1] && x == slime_x[1] && y == slime_y[1]) return 1;
