@@ -210,6 +210,7 @@ static void draw_opening_scene(void) {
   SMS_printatXY(2, 5, "        *");
   SMS_initSprites();
   SMS_addSprite(112, 80, SPR_HERO_RAISED);
+  SMS_waitForVBlank();
   SMS_copySpritestoSAT();
 }
 
@@ -256,9 +257,9 @@ static void animate_fall(void) {
     SMS_initSprites();
     SMS_addSprite((unsigned char)(112 + frame * 8),
                   (unsigned char)(80 + frame * 13), SPR_HERO_RAISED);
-    SMS_copySpritestoSAT();
     if (frame == 3) fill_rect(22, 16, 2, 1, TILE_SKY);
     SMS_waitForVBlank();
+    SMS_copySpritestoSAT();
     if (SMS_getKeysStatus() & PORT_A_KEY_1) {
       intro_skipped = 1;
       return;
@@ -398,7 +399,6 @@ static void render_sprites(void) {
   if (slime_alive[1])
     SMS_addSprite((unsigned char)(slime_x[1] * 8), (unsigned char)(slime_y[1] * 8), SPR_SLIME);
   SMS_addSprite(216, 112, SPR_DOGEAR);
-  SMS_copySpritestoSAT();
 }
 
 static void update_respawns(void) {
@@ -513,6 +513,7 @@ static void run_game(void) {
       show_dogear_dialogue();
       render_sprites();
       SMS_waitForVBlank();
+      SMS_copySpritestoSAT();
       continue;
     }
 
@@ -534,6 +535,7 @@ static void run_game(void) {
 
     render_sprites();
     SMS_waitForVBlank();
+    SMS_copySpritestoSAT();
   }
 }
 
@@ -567,6 +569,7 @@ void main(void) {
   if (!intro_skipped) {
     SMS_initSprites();
     SMS_addSprite(112, 80, SPR_HERO_RAISED);
+    SMS_waitForVBlank();
     SMS_copySpritestoSAT();
     fill_rect(16, 5, 1, 4, TILE_LIGHTNING);
     wait_frames(12);
