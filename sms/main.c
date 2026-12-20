@@ -199,7 +199,12 @@ static void fill_rect(unsigned char x, unsigned char y,
       SMS_setTileatXY(xx, yy, tile);
 }
 
-static void print_at(unsigned char x, unsigned char y, const char *s) {\n  SMS_setNextTileatXY(x, y);\n  SMS_print((const unsigned char *)s);\n}\n\nstatic void draw_opening_scene(void) {
+static void print_at(unsigned char x, unsigned char y, const char *s) {
+  SMS_setNextTileatXY(x, y);
+  SMS_print((const unsigned char *)s);
+}
+
+static void draw_opening_scene(void) {
   clear_map();
   fill_rect(0, 0, MAP_W, MAP_H, TILE_SKY);
   fill_rect(2, 13, 8, 5, TILE_CASTLE);
@@ -329,7 +334,8 @@ static unsigned char blocked(unsigned char x, unsigned char y) {
       (x == 7 && y >= 4 && y <= 8) ||
       (x == 21 && y >= 4 && y <= 8) ||
       (x >= 29 && y >= 5 && y <= 13)) return 1;
-  if ((x == 27 && y == 14) ||\n      (x == 5 && y == 19) || (x == 12 && y == 18) ||
+  if ((x == 27 && y == 14) ||
+      (x == 5 && y == 19) || (x == 12 && y == 18) ||
       (x == 20 && y == 19) || (x == 25 && y == 12)) return 1;
   if (slime_alive[0] && x == slime_x[0] && y == slime_y[0]) return 1;
   if (slime_alive[1] && x == slime_x[1] && y == slime_y[1]) return 1;
