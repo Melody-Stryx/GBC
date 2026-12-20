@@ -134,9 +134,8 @@ static void clear_scene(void) {
 }
 
 static void clear_caption(void) {
-  /* Text is drawn directly into the background tilemap, so clear every
-     gameplay/dialogue row, including the bottom row used by combat prompts. */
-  put_str(0, 12, "                    ");
+  /* The font writes into the background tilemap. Blank spaces would erase
+     the map beneath them, so gameplay redraws the scene instead. */
   put_str(0, 13, "                    ");
   put_str(0, 14, "                    ");
   put_str(0, 15, "                    ");
@@ -510,7 +509,7 @@ static void show_dogear_dialogue(void) {
     wait_for_a_release();
   }
 
-  clear_caption();
+  draw_newbie_screen();
 }
 
 static void draw_slimes(void) {
@@ -575,22 +574,7 @@ static uint8_t player_is_adjacent_to(uint8_t index) {
 }
 
 static void update_combat_hud(void) {
-  uint8_t index;
-  if (!target_slime) return;
-  index = (uint8_t)(target_slime - 1);
-  put_str(0, 13, "TARGET: SLIME       ");
-  put_str(0, 14, "Hero HP:             ");
-  put_char(9, 14, (char)('0' + (player_hp / 100)));
-  put_char(10, 14, (char)('0' + ((player_hp / 10) % 10)));
-  put_char(11, 14, (char)('0' + (player_hp % 10)));
-  put_str(0, 15, "Mana:                ");
-  put_char(6, 15, (char)('0' + (player_mana / 100)));
-  put_char(7, 15, (char)('0' + ((player_mana / 10) % 10)));
-  put_char(8, 15, (char)('0' + (player_mana % 10)));
-  put_str(0, 16, "Slime HP:             ");
-  put_char(10, 16, (char)('0' + (slime_hp[index] / 10)));
-  put_char(11, 16, (char)('0' + (slime_hp[index] % 10)));
-  put_str(0, 17, "A: Attack  B: Skill ");
+  /* No text HUD on the playfield: text tiles overwrite the map on GBC. */
 }
 
 static void damage_target(uint8_t damage) {
@@ -614,14 +598,9 @@ static void damage_target(uint8_t damage) {
     if (jars_quest_state == 1 && jars_of_slime < 8) {
       ++jars_of_slime;
       if (jars_of_slime == 8) jars_quest_state = 2;
-      clear_caption();
-      put_str(1, 14, "Jar of Slime!");
-      put_str(1, 15, "Collected:");
-      put_char(11, 15, (char)('0' + jars_of_slime));
-      put_str(13, 15, "/8");
+      /* Quest progress is retained in state; avoid painting over map tiles. */
     } else {
-      clear_caption();
-      put_str(1, 14, "Slime defeated!");
+      /* Defeat is reflected by the enemy disappearing and respawning later. */
     }
   }
 }
@@ -633,13 +612,12 @@ static void update_combat(uint8_t pressed) {
   if (pressed & (J_A | J_B)) {
     uint8_t nearby = adjacent_slime();
     if (nearby) {
-      /* A selects the adjacent enemy; selection immediately begins combat. */
+      /* Selecting a target starts both two-second auto-attack cycles. */
       if (target_slime != nearby) {
         target_slime = nearby;
+        auto_attack_timer = 0;
         enemy_attack_timer = 0;
-        clear_caption();
       }
-      if (pressed & J_A) auto_attack_timer = 119;
     }
   }
 
@@ -668,13 +646,10 @@ static void update_combat(uint8_t pressed) {
       if (!target_slime) return;
     }
 
-    if (++enemy_attack_timer >= 45) {
+    if (++enemy_attack_timer >= 120) {
       enemy_attack_timer = 0;
       if (player_hp > 2) player_hp -= 2;
       else player_hp = 0;
-
-      /* Visible feedback confirms that the monster is attacking back. */
-      put_str(1, 12, "Slime hits you! -2");
 
       /* Mana recovery is a GBC balance adaptation. */
       if (player_mana <= 95) player_mana += 5;
@@ -685,8 +660,7 @@ static void update_combat(uint8_t pressed) {
         target_slime = 0;
         auto_attack_timer = 0;
         enemy_attack_timer = 0;
-        clear_caption();
-        put_str(1, 14, "You were defeated.");
+        /* Player respawns at full HP; no text overlay is drawn on the map. */
       }
     }
   } else {
@@ -716,6 +690,8 @@ static void run_newbie_controls(void) {
 
     if ((pressed & J_A) && dogear_is_adjacent() && !target_slime) {
       show_dogear_dialogue();
+      draw_newbie_screen();
+      draw_slimes();
       draw_player();
       previous_keys = joypad();
       wait_vbl_done();
@@ -775,7 +751,6 @@ static void transition_to_newbie(void) {
   SHOW_SPRITES;
   draw_player();
   draw_slimes();
-  clear_caption();
 }
 
 void main(void) {
