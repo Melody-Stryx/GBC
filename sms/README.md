@@ -1,0 +1,41 @@
+# Sega Master System port
+
+This is the Master System target of the AQWorlds single-player demake. The original Game Boy Color prototype remains in the repository root as `hello.c`.
+
+## Build
+
+The SMS target uses **devkitSMS / SMSlib** with SDCC.
+
+1. Install SDCC.
+2. Clone [devkitSMS](https://github.com/sverx/devkitSMS).
+3. From this directory, run:
+
+```sh
+make SMSLIB=/path/to/devkitSMS/SMSlib
+```
+
+The build produces `aqworlds.sms`. If `sdcc` and `makesms` are not on PATH, set `SDCC` and `MAKESMS` in the make command.
+
+## Controls
+
+- D-pad: move one tile at a time.
+- Button 1: skip the intro, interact with Dogear, select a nearby Slime.
+- Button 2: Warrior skill (20 mana, cooldown).
+- The Master System controller has no dedicated Start button, so Button 1 replaces Start for skipping the opening.
+
+## Current port status
+
+- 256×192 Master System playfield, 32×24 background tiles.
+- Separate Master System background and sprite palettes.
+- Rebuilt tile and sprite graphics in the Master System 4bpp format.
+- Opening narration remains in two separate sequences and retains the supplied spelling.
+- Swordhaven title sequence, lightning strike, fall, rock impact and dust landing.
+- Newbie forest map, player movement, Dogear interaction and the Jars of Slime quest.
+- Real-time combat: both player and Slimes auto-attack on a two-second cadence. Button 2 uses the prototype Warrior skill.
+- PAL timing is used (50 Hz). Set `ATTACK_TICKS` to 120 for a 60 Hz NTSC build.
+
+## Accuracy notes
+
+The story order, narration and Dogear quest requirements follow the AQW references linked in the source. The pixel art, exact scene timing, map layout, combat damage, HP, respawn delay and guaranteed quest drop are demake implementation choices. The prototype quest reward is 50 Gold and 50 XP.
+
+This is a first hardware port, not a finished recreation. It has not yet been compiled or run in a Master System emulator.
