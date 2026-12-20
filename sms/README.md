@@ -11,7 +11,7 @@ The SMS target uses **devkitSMS / SMSlib** with SDCC.
 3. From this directory, run:
 
 ```sh
-make SMSLIB=/path/to/devkitSMS/SMSlib
+make SMSLIB=/path/to/devkitSMS/SMSlib CRT0=/path/to/devkitSMS/crt0/crt0_sms.rel
 ```
 
 The build produces `aqworlds.sms`. If `sdcc` and `makesms` are not on PATH, set `SDCC` and `MAKESMS` in the make command.
