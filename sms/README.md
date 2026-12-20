@@ -6,15 +6,17 @@ This is the Master System target of the AQWorlds single-player demake. The origi
 
 The SMS target uses **devkitSMS / SMSlib** with SDCC.
 
-1. Install SDCC.
-2. Clone [devkitSMS](https://github.com/sverx/devkitSMS).
-3. From this directory, run:
+1. Install **SDCC 4.2 or newer**.
+2. Clone [devkitSMS](https://github.com/sverx/devkitSMS) beside this repository. The build uses `SMSlib/src/SMSlib.h`, `SMSlib/src/peep-rules.txt`, `SMSlib/SMSlib.lib` and `crt0/crt0_sms.rel`.
+3. Put devkitSMS's `makesms` utility on PATH.
+4. On Windows, run `build.bat` from this directory. If devkitSMS is elsewhere, set the `SMSLIB` and `CRT0` environment variables first.
+5. On systems with GNU Make, run:
 
 ```sh
 make SMSLIB=/path/to/devkitSMS/SMSlib CRT0=/path/to/devkitSMS/crt0/crt0_sms.rel
 ```
 
-The build produces `aqworlds.sms`. If `sdcc` and `makesms` are not on PATH, set `SDCC` and `MAKESMS` in the make command.
+The build produces `aqworlds.sms`. If SDCC or makesms is not on PATH, set `SDCC` or `MAKESMS` in the make command.
 
 ## Controls
 
