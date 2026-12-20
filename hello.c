@@ -325,10 +325,38 @@ static void draw_newbie_screen(void) {
   VBK_REG = 0;
 }
 
-/* One 8x8 player sprite, aligned to the background tile grid. */
+/*
+ * Eight 8x8 player tiles: two walking frames for each facing direction.
+ * Sprite palette: transparent, outline, blue clothing, skin/light detail.
+ */
 static const uint8_t player_tiles[] = {
-  0x18,0x18, 0x3C,0x24, 0x3C,0x3C, 0x18,0x18,
-  0x3C,0x3C, 0x7E,0x7E, 0x66,0x66, 0x42,0x42
+  /* Down, frame 0 */
+  0x3C,0x3C, 0x7E,0x42, 0x7E,0x5A, 0x3C,0x3C,
+  0x18,0x18, 0x3C,0x3C, 0x24,0x24, 0x66,0x66,
+  /* Down, frame 1 */
+  0x3C,0x3C, 0x7E,0x42, 0x7E,0x5A, 0x3C,0x3C,
+  0x3C,0x3C, 0x18,0x18, 0x66,0x66, 0x24,0x24,
+
+  /* Up, frame 0 */
+  0x3C,0x3C, 0x7E,0x7E, 0x5A,0x7E, 0x3C,0x3C,
+  0x18,0x18, 0x3C,0x3C, 0x24,0x24, 0x66,0x66,
+  /* Up, frame 1 */
+  0x3C,0x3C, 0x7E,0x7E, 0x5A,0x7E, 0x3C,0x3C,
+  0x3C,0x3C, 0x18,0x18, 0x66,0x66, 0x24,0x24,
+
+  /* Left, frame 0 */
+  0x3C,0x3C, 0x7E,0x42, 0x7E,0x42, 0x3C,0x3C,
+  0x18,0x18, 0x3C,0x3C, 0x24,0x24, 0x66,0x66,
+  /* Left, frame 1 */
+  0x3C,0x3C, 0x7E,0x42, 0x7E,0x42, 0x3C,0x3C,
+  0x3C,0x3C, 0x18,0x18, 0x66,0x66, 0x24,0x24,
+
+  /* Right, frame 0 */
+  0x3C,0x3C, 0x7E,0x42, 0x7E,0x42, 0x3C,0x3C,
+  0x18,0x18, 0x3C,0x3C, 0x24,0x24, 0x66,0x66,
+  /* Right, frame 1 */
+  0x3C,0x3C, 0x7E,0x42, 0x7E,0x42, 0x3C,0x3C,
+  0x3C,0x3C, 0x18,0x18, 0x66,0x66, 0x24,0x24
 };
 
 static const palette_color_t player_palette[4] = {
@@ -339,6 +367,8 @@ static const palette_color_t player_palette[4] = {
 static uint8_t player_tile_x = 9;
 static uint8_t player_tile_y = 10;
 static uint8_t move_repeat = 0;
+static uint8_t player_facing = 0; /* 0 down, 1 up, 2 left, 3 right */
+static uint8_t player_walk_frame = 0;
 
 /*
  * Newbie collision rules:
@@ -370,7 +400,7 @@ static uint8_t newbie_tile_blocked(uint8_t x, uint8_t y) {
 }
 
 static void draw_player(void) {
-  set_sprite_tile(0, 0);
+  set_sprite_tile(0, (player_facing * 2) + player_walk_frame);
   move_sprite(0, (player_tile_x * 8) + 8, (player_tile_y * 8) + 16);
 }
 
@@ -379,6 +409,7 @@ static void run_newbie_controls(void) {
   uint8_t next_x;
   uint8_t next_y;
   uint8_t direction_held;
+  uint8_t moved;
 
   while (1) {
     keys = joypad();
@@ -386,26 +417,35 @@ static void run_newbie_controls(void) {
 
     if (!direction_held) {
       move_repeat = 0;
+      player_walk_frame = 0;
     } else if (move_repeat == 0) {
       next_x = player_tile_x;
       next_y = player_tile_y;
+      moved = 0;
 
       /* One tile per movement step; opposing inputs resolve in this order. */
       if (keys & J_LEFT) {
+        player_facing = 2;
         if (next_x > 0) --next_x;
       } else if (keys & J_RIGHT) {
+        player_facing = 3;
         if (next_x < SCREEN_W - 1) ++next_x;
       } else if (keys & J_UP) {
+        player_facing = 1;
         if (next_y > 7) --next_y;
       } else if (keys & J_DOWN) {
+        player_facing = 0;
         if (next_y < SCREEN_H - 1) ++next_y;
       }
 
-      if (!newbie_tile_blocked(next_x, next_y)) {
+      if (!newbie_tile_blocked(next_x, next_y) &&
+          (next_x != player_tile_x || next_y != player_tile_y)) {
         player_tile_x = next_x;
         player_tile_y = next_y;
+        moved = 1;
       }
 
+      player_walk_frame = moved ? (uint8_t)(1 - player_walk_frame) : 0;
       move_repeat = 8;
     } else {
       --move_repeat;
@@ -418,7 +458,7 @@ static void run_newbie_controls(void) {
 
 static void transition_to_newbie(void) {
   draw_newbie_screen();
-  set_sprite_data(0, 1, player_tiles);
+  set_sprite_data(0, 8, player_tiles);
   set_sprite_palette(0, 1, player_palette);
   SHOW_SPRITES;
   draw_player();
