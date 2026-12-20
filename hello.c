@@ -369,10 +369,17 @@ static uint8_t jars_quest_state = 0; /* 0 unaccepted, 1 active, 2 ready, 3 claim
 static uint16_t player_gold = 0;
 static uint16_t player_exp = 0;
 static uint8_t player_hp = 20;
+static uint8_t player_mana = 100;
+static uint8_t target_slime = 0; /* 0 = no target, 1-2 = selected Slime */
+static uint8_t auto_attack_timer = 0;
+static uint8_t enemy_attack_timer = 0;
+static uint8_t decisive_strike_cooldown = 0;
+static uint8_t previous_keys = 0;
 
 static const uint8_t slime_sprite_tiles[] = {
-  0x00,0x00, 0x18,0x18, 0x3C,0x24, 0x7E,0x42,
-  0x7E,0x7E, 0x7E,0x5A, 0x3C,0x3C, 0x00,0x00
+  /* Broad rounded body, bright centre, dark outline, two visible eyes. */
+  0x00,0x00, 0x3C,0x00, 0x7E,0x00, 0xFF,0x00,
+  0xFF,0x00, 0xFF,0x00, 0x7E,0x00, 0x3C,0x00
 };
 static const palette_color_t slime_palette[4] = {
   RGB(0,0,0), RGB(2,12,4), RGB(8,25,9), RGB(19,31,16)
@@ -382,6 +389,7 @@ static const palette_color_t slime_palette[4] = {
 static const uint8_t slime_x[2] = { 3, 5 };
 static const uint8_t slime_y[2] = { 11, 12 };
 static uint8_t slime_alive[2] = { 1, 1 };
+static uint8_t slime_hp[2] = { 12, 12 };
 static uint8_t slime_respawn[2] = { 0, 0 };
 
 /* Coordinates are tile positions, not pixels. */
@@ -500,6 +508,7 @@ static void draw_slimes(void) {
   for (i = 0; i < 2; ++i) {
     if (slime_alive[i]) {
       set_sprite_tile((uint8_t)(i + 1), 8);
+      set_sprite_prop((uint8_t)(i + 1), 1);
       move_sprite((uint8_t)(i + 1),
                   (slime_x[i] * 8) + 8, (slime_y[i] * 8) + 16);
     } else {
@@ -513,7 +522,10 @@ static void update_slime_respawns(void) {
   for (i = 0; i < 2; ++i) {
     if (!slime_alive[i] && slime_respawn[i] > 0) {
       --slime_respawn[i];
-      if (slime_respawn[i] == 0) slime_alive[i] = 1;
+      if (slime_respawn[i] == 0) {
+        slime_alive[i] = 1;
+        slime_hp[i] = 12;
+      }
     }
   }
   draw_slimes();
@@ -536,54 +548,59 @@ static uint8_t adjacent_slime(void) {
 }
 
 /*
- * Compact real-time battle adaptation:
- * A triggers the Hero's attack; the Slime attacks on its own timer.
- * These prototype HP/damage values are game-balance choices, not AQW stats.
+ * AQW-style non-blocking combat.
+ * The current test profile is Warrior: Auto Attack (2s) and
+ * Decisive Strike (20 mana, 2s cooldown, 150% weapon damage).
+ * Combat continues in the map; the player can move away to disengage.
  */
-static void fight_slime(uint8_t slime_index) {
-  uint8_t slime_hp = 12;
-  uint8_t attack_cooldown = 0;
-  uint8_t enemy_timer = 0;
-  uint8_t previous_keys = 0;
-  uint8_t keys;
-  uint8_t index = (uint8_t)(slime_index - 1);
+static uint8_t player_is_adjacent_to(uint8_t index) {
+  uint8_t dx = (player_tile_x > slime_x[index]) ?
+    (uint8_t)(player_tile_x - slime_x[index]) :
+    (uint8_t)(slime_x[index] - player_tile_x);
+  uint8_t dy = (player_tile_y > slime_y[index]) ?
+    (uint8_t)(player_tile_y - slime_y[index]) :
+    (uint8_t)(slime_y[index] - player_tile_y);
+  return (uint8_t)(((dx == 1 && dy == 0) || (dx == 0 && dy == 1)) &&
+                   slime_alive[index]);
+}
 
-  clear_caption();
-  put_str(1, 13, "SLIME!");
-  put_str(1, 14, "A: Attack");
-  put_str(1, 15, "Hero HP: 20");
-  put_str(1, 16, "Slime HP: 12");
+static void update_combat_hud(void) {
+  uint8_t index;
+  if (!target_slime) return;
+  index = (uint8_t)(target_slime - 1);
+  put_str(0, 13, "TARGET: SLIME       ");
+  put_str(0, 14, "Hero HP:             ");
+  put_char(9, 14, (char)('0' + (player_hp / 100)));
+  put_char(10, 14, (char)('0' + ((player_hp / 10) % 10)));
+  put_char(11, 14, (char)('0' + (player_hp % 10)));
+  put_str(0, 15, "Mana:                ");
+  put_char(6, 15, (char)('0' + (player_mana / 100)));
+  put_char(7, 15, (char)('0' + ((player_mana / 10) % 10)));
+  put_char(8, 15, (char)('0' + (player_mana % 10)));
+  put_str(0, 16, "Slime HP:             ");
+  put_char(10, 16, (char)('0' + (slime_hp[index] / 10)));
+  put_char(11, 16, (char)('0' + (slime_hp[index] % 10)));
+  put_str(0, 17, "A: Target  B: Skill  ");
+}
 
-  while (slime_hp > 0 && player_hp > 0) {
-    keys = joypad();
-    update_slime_respawns();
+static void damage_target(uint8_t damage) {
+  uint8_t index;
+  if (!target_slime) return;
+  index = (uint8_t)(target_slime - 1);
+  if (damage >= slime_hp[index]) slime_hp[index] = 0;
+  else slime_hp[index] = (uint8_t)(slime_hp[index] - damage);
 
-    if ((keys & J_A) && !(previous_keys & J_A) && attack_cooldown == 0) {
-      if (slime_hp > 4) slime_hp -= 4;
-      else slime_hp = 0;
-      attack_cooldown = 15;
-      put_char(10, 16, (char)('0' + (slime_hp / 10)));
-      put_char(11, 16, (char)('0' + (slime_hp % 10)));
-    }
+  /* Warrior-style mana return on dealing damage; amount is a GBC balance value. */
+  if (player_mana <= 95) player_mana += 5;
+  else player_mana = 100;
 
-    if (attack_cooldown > 0) --attack_cooldown;
-
-    ++enemy_timer;
-    if (enemy_timer >= 50) {
-      enemy_timer = 0;
-      if (player_hp > 2) player_hp -= 2;
-      else player_hp = 0;
-      put_char(10, 15, (char)('0' + (player_hp / 10)));
-      put_char(11, 15, (char)('0' + (player_hp % 10)));
-    }
-
-    previous_keys = keys;
-    wait_vbl_done();
-  }
-
-  if (slime_hp == 0) {
+  if (slime_hp[index] == 0) {
     slime_alive[index] = 0;
     slime_respawn[index] = 90;
+    target_slime = 0;
+    auto_attack_timer = 0;
+    enemy_attack_timer = 0;
+
     if (jars_quest_state == 1 && jars_of_slime < 8) {
       ++jars_of_slime;
       if (jars_of_slime == 8) jars_quest_state = 2;
@@ -596,19 +613,83 @@ static void fight_slime(uint8_t slime_index) {
       clear_caption();
       put_str(1, 14, "Slime defeated!");
     }
-  } else {
+    wait_frames(35);
     clear_caption();
-    put_str(1, 14, "You were defeated.");
-    player_hp = 20;
+  }
+}
+
+static void update_combat(uint8_t keys, uint8_t pressed) {
+  uint8_t index;
+  if (decisive_strike_cooldown) --decisive_strike_cooldown;
+
+  if ((pressed & J_A) && jars_quest_state == 1) {
+    uint8_t nearby = adjacent_slime();
+    if (nearby) {
+      if (target_slime == nearby) target_slime = 0;
+      else target_slime = nearby;
+      auto_attack_timer = 0;
+      enemy_attack_timer = 0;
+      clear_caption();
+    }
   }
 
-  wait_frames(60);
-  clear_caption();
-  draw_slimes();
+  if (!target_slime) return;
+  index = (uint8_t)(target_slime - 1);
+  if (!slime_alive[index]) {
+    target_slime = 0;
+    clear_caption();
+    return;
+  }
+
+  if (player_is_adjacent_to(index)) {
+    /* AQW auto-attacks repeat automatically on their cooldown. */
+    if (++auto_attack_timer >= 120) {
+      auto_attack_timer = 0;
+      damage_target(4);
+      if (!target_slime) return;
+    }
+
+    /* Warrior Decisive Strike: 150% damage, 20 mana, 2-second cooldown. */
+    if ((pressed & J_B) && player_mana >= 20 &&
+        decisive_strike_cooldown == 0) {
+      player_mana -= 20;
+      decisive_strike_cooldown = 120;
+      damage_target(6);
+      if (!target_slime) return;
+    }
+
+    if (++enemy_attack_timer >= 120) {
+      enemy_attack_timer = 0;
+      if (player_hp > 2) player_hp -= 2;
+      else player_hp = 0;
+
+      /* Warrior mana returns when struck; amount is a balance adaptation. */
+      if (player_mana <= 95) player_mana += 5;
+      else player_mana = 100;
+
+      if (player_hp == 0) {
+        player_hp = 20;
+        target_slime = 0;
+        auto_attack_timer = 0;
+        enemy_attack_timer = 0;
+        clear_caption();
+        put_str(1, 14, "You were defeated.");
+        wait_frames(45);
+        clear_caption();
+      }
+    }
+  } else {
+    /* Keep the target selected while out of range; attacks pause until close. */
+    auto_attack_timer = 0;
+    enemy_attack_timer = 0;
+  }
+
+  update_combat_hud();
 }
 
 static void run_newbie_controls(void) {
   uint8_t keys;
+  uint8_t pressed;
   uint8_t next_x;
   uint8_t next_y;
   uint8_t direction_held;
@@ -616,17 +697,14 @@ static void run_newbie_controls(void) {
 
   while (1) {
     keys = joypad();
+    pressed = (uint8_t)(keys & (uint8_t)~previous_keys);
 
-    if ((keys & J_A) && jars_quest_state == 1 && adjacent_slime()) {
-      wait_for_a_release();
-      fight_slime(adjacent_slime());
-      draw_player();
-      continue;
-    }
+    update_combat(keys, pressed);
 
-    if ((keys & J_A) && dogear_is_adjacent()) {
+    if ((pressed & J_A) && dogear_is_adjacent() && !target_slime) {
       show_dogear_dialogue();
       draw_player();
+      previous_keys = joypad();
       wait_vbl_done();
       continue;
     }
@@ -670,6 +748,7 @@ static void run_newbie_controls(void) {
     }
 
     draw_player();
+    previous_keys = keys;
     wait_vbl_done();
   }
 }
@@ -683,6 +762,7 @@ static void transition_to_newbie(void) {
   SHOW_SPRITES;
   draw_player();
   draw_slimes();
+  clear_caption();
 }
 
 void main(void) {
