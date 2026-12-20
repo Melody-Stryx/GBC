@@ -199,15 +199,15 @@ static void fill_rect(unsigned char x, unsigned char y,
       SMS_setTileatXY(xx, yy, tile);
 }
 
-static void draw_opening_scene(void) {
+static void print_at(unsigned char x, unsigned char y, const char *s) {\n  SMS_setNextTileatXY(x, y);\n  SMS_print((const unsigned char *)s);\n}\n\nstatic void draw_opening_scene(void) {
   clear_map();
   fill_rect(0, 0, MAP_W, MAP_H, TILE_SKY);
   fill_rect(2, 13, 8, 5, TILE_CASTLE);
   fill_rect(4, 11, 4, 2, TILE_CASTLE);
   fill_rect(18, 9, 14, 15, TILE_CLIFF);
   fill_rect(17, 8, 3, 1, TILE_CLIFF);
-  SMS_printatXY(3, 2, "*       *       *");
-  SMS_printatXY(2, 5, "        *");
+  print_at(3, 2, "*       *       *");
+  print_at(2, 5, "        *");
   SMS_initSprites();
   SMS_addSprite(112, 80, SPR_HERO_RAISED);
   SMS_waitForVBlank();
@@ -216,8 +216,8 @@ static void draw_opening_scene(void) {
 
 static void draw_caption(const unsigned char *line1, const unsigned char *line2) {
   fill_rect(0, 20, MAP_W, 4, TILE_PANEL);
-  SMS_printatXY(3, 20, line1);
-  if (line2) SMS_printatXY(5, 21, line2);
+  print_at(3, 20, line1);
+  if (line2) print_at(5, 21, line2);
 }
 
 static void show_first_narration(void) {
@@ -236,10 +236,10 @@ static void show_second_narration(void) {
 static void show_title(void) {
   clear_map();
   fill_rect(0, 0, MAP_W, MAP_H, TILE_SKY);
-  SMS_printatXY(8, 8, "AdventureQuest");
-  SMS_printatXY(12, 10, "WORLDS");
-  SMS_printatXY(9, 13, "The 13 Lords of");
-  SMS_printatXY(14, 14, "Chaos");
+  print_at(8, 8, "AdventureQuest");
+  print_at(12, 10, "WORLDS");
+  print_at(9, 13, "The 13 Lords of");
+  print_at(14, 14, "Chaos");
   wait_frames(160);
 }
 
@@ -301,7 +301,7 @@ static void draw_newbie_map(void) {
   SMS_setTileatXY(25, 12, TILE_STONE);
 
   /* Quest marker above Dogear. */
-  SMS_printatXY(26, 11, "!");
+  print_at(26, 11, "!");
 }
 
 static unsigned char dogear_adjacent(void) {
@@ -357,35 +357,35 @@ static unsigned char wait_for_choice(void) {
 
 static void show_dogear_dialogue(void) {
   fill_rect(0, 18, MAP_W, 6, TILE_PANEL);
-  SMS_printatXY(1, 18, "Dogear");
+  print_at(1, 18, "Dogear");
 
   if (quest_state == QUEST_UNACCEPTED) {
-    SMS_printatXY(1, 19, "Jars of Slime");
-    SMS_printatXY(1, 20, "Bring me 8 jars!");
-    SMS_printatXY(1, 21, "1: Accept");
-    SMS_printatXY(1, 22, "2: Leave");
+    print_at(1, 19, "Jars of Slime");
+    print_at(1, 20, "Bring me 8 jars!");
+    print_at(1, 21, "1: Accept");
+    print_at(1, 22, "2: Leave");
     if (wait_for_choice() == 1) quest_state = QUEST_ACTIVE;
   } else if (quest_state == QUEST_ACTIVE) {
-    SMS_printatXY(1, 19, "Jars of Slime");
-    SMS_printatXY(1, 20, "Collected:");
+    print_at(1, 19, "Jars of Slime");
+    print_at(1, 20, "Collected:");
     SMS_setNextTileatXY(12, 20);
     SMS_putchar((unsigned char)('0' + jars_of_slime));
-    SMS_printatXY(14, 20, "/8");
-    SMS_printatXY(1, 22, "1: Close");
+    print_at(14, 20, "/8");
+    print_at(1, 22, "1: Close");
     wait_for_choice();
   } else if (quest_state == QUEST_READY) {
-    SMS_printatXY(1, 19, "That's the lot!");
-    SMS_printatXY(1, 20, "50 Gold / 50 XP");
-    SMS_printatXY(1, 22, "1: Claim");
+    print_at(1, 19, "That's the lot!");
+    print_at(1, 20, "50 Gold / 50 XP");
+    print_at(1, 22, "1: Claim");
     if (wait_for_choice() == 1) {
       player_gold += 50;
       player_exp += 50;
       quest_state = QUEST_COMPLETE;
     }
   } else {
-    SMS_printatXY(1, 19, "Thanks, Hero!");
-    SMS_printatXY(1, 20, "Quest complete.");
-    SMS_printatXY(1, 22, "1: Close");
+    print_at(1, 19, "Thanks, Hero!");
+    print_at(1, 20, "Quest complete.");
+    print_at(1, 22, "1: Close");
     wait_for_choice();
   }
   draw_newbie_map();
