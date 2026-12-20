@@ -235,6 +235,9 @@ static void show_second_narration(void) {
 
 static void show_title(void) {
   clear_map();
+  SMS_initSprites();
+  SMS_waitForVBlank();
+  SMS_copySpritestoSAT();
   fill_rect(0, 0, MAP_W, MAP_H, TILE_SKY);
   print_at(8, 8, "AdventureQuest");
   print_at(12, 10, "WORLDS");
