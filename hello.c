@@ -326,6 +326,36 @@ static const palette_color_t player_palette[4] = {
 /* Coordinates are tile positions, not pixels. */
 static uint8_t player_tile_x = 9;
 static uint8_t player_tile_y = 10;
+static uint8_t move_repeat = 0;
+
+/*
+ * Newbie collision rules:
+ * - The upper scenery (sky and distant mountains) is not walkable.
+ * - Tree trunks and visible stones are solid.
+ * - Grass and the dirt path are walkable.
+ */
+static uint8_t newbie_tile_blocked(uint8_t x, uint8_t y) {
+  if (x >= SCREEN_W || y >= SCREEN_H) return 1;
+  if (y < 7) return 1;
+
+  /* Left tree trunks. */
+  if (x <= 1 && y >= 7 && y <= 12) return 1;
+  if (x == 5 && y >= 7 && y <= 8) return 1;
+
+  /* Middle tree trunk. */
+  if (x == 12 && y >= 7 && y <= 8) return 1;
+
+  /* Right tree trunks. */
+  if ((x == 17 || x == 18) && y >= 7 && y <= 12) return 1;
+
+  /* Stones placed beside the path. */
+  if ((x == 4 && y == 14) ||
+      (x == 6 && y == 13) ||
+      (x == 13 && y == 13) ||
+      (x == 15 && y == 14)) return 1;
+
+  return 0;
+}
 
 static void draw_player(void) {
   set_sprite_tile(0, 0);
@@ -334,13 +364,40 @@ static void draw_player(void) {
 
 static void run_newbie_controls(void) {
   uint8_t keys;
+  uint8_t next_x;
+  uint8_t next_y;
+  uint8_t direction_held;
+
   while (1) {
     keys = joypad();
+    direction_held = keys & (J_LEFT | J_RIGHT | J_UP | J_DOWN);
 
-    if ((keys & J_LEFT) && player_tile_x > 0) --player_tile_x;
-    if ((keys & J_RIGHT) && player_tile_x < 19) ++player_tile_x;
-    if ((keys & J_UP) && player_tile_y > 2) --player_tile_y;
-    if ((keys & J_DOWN) && player_tile_y < 17) ++player_tile_y;
+    if (!direction_held) {
+      move_repeat = 0;
+    } else if (move_repeat == 0) {
+      next_x = player_tile_x;
+      next_y = player_tile_y;
+
+      /* One tile per movement step; opposing inputs resolve in this order. */
+      if (keys & J_LEFT) {
+        if (next_x > 0) --next_x;
+      } else if (keys & J_RIGHT) {
+        if (next_x < SCREEN_W - 1) ++next_x;
+      } else if (keys & J_UP) {
+        if (next_y > 7) --next_y;
+      } else if (keys & J_DOWN) {
+        if (next_y < SCREEN_H - 1) ++next_y;
+      }
+
+      if (!newbie_tile_blocked(next_x, next_y)) {
+        player_tile_x = next_x;
+        player_tile_y = next_y;
+      }
+
+      move_repeat = 8;
+    } else {
+      --move_repeat;
+    }
 
     draw_player();
     wait_vbl_done();
