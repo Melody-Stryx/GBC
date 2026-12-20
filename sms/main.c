@@ -268,10 +268,8 @@ static void animate_fall(void) {
     if (frame == 4) fill_rect(18, 16, 2, 1, TILE_SKY);
     SMS_waitForVBlank();
     SMS_copySpritestoSAT();
-    if (SMS_getKeysStatus() & PORT_A_KEY_1) {
-      intro_skipped = 1;
-      return;
-    }
+    wait_frames(12);
+    if (intro_skipped) return;
   }
   fill_rect(22, 21, 3, 2, TILE_DUST);
   wait_frames(35);
