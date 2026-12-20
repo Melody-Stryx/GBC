@@ -271,6 +271,9 @@ static void animate_fall(void) {
     wait_frames(12);
     if (intro_skipped) return;
   }
+  SMS_initSprites();
+  SMS_waitForVBlank();
+  SMS_copySpritestoSAT();
   fill_rect(22, 21, 3, 2, TILE_DUST);
   wait_frames(35);
 }
