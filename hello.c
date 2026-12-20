@@ -586,7 +586,7 @@ static void update_combat_hud(void) {
   put_str(0, 16, "Slime HP:             ");
   put_char(10, 16, (char)('0' + (slime_hp[index] / 10)));
   put_char(11, 16, (char)('0' + (slime_hp[index] % 10)));
-  put_str(0, 17, "A: Target  B: Skill  ");
+  put_str(0, 17, "A: Attack  B: Skill ");
 }
 
 static void damage_target(uint8_t damage) {
@@ -628,18 +628,14 @@ static void update_combat(uint8_t pressed) {
 
   if (pressed & (J_A | J_B)) {
     uint8_t nearby = adjacent_slime();
-    if (nearby && !target_slime) {
-      /* AQW skills can auto-select a target when none is selected. */
-      target_slime = nearby;
-      auto_attack_timer = 0;
-      enemy_attack_timer = 0;
-      clear_caption();
-    } else if ((pressed & J_A) && nearby) {
-      if (target_slime == nearby) target_slime = 0;
-      else target_slime = nearby;
-      auto_attack_timer = 0;
-      enemy_attack_timer = 0;
-      clear_caption();
+    if (nearby) {
+      /* A selects the adjacent enemy; selection immediately begins combat. */
+      if (target_slime != nearby) {
+        target_slime = nearby;
+        enemy_attack_timer = 0;
+        clear_caption();
+      }
+      if (pressed & J_A) auto_attack_timer = 119;
     }
   }
 
@@ -652,7 +648,7 @@ static void update_combat(uint8_t pressed) {
   }
 
   if (player_is_adjacent_to(index)) {
-    /* AQW auto-attacks repeat automatically on their cooldown. */
+    /* First basic attack is immediate; later attacks follow the cooldown. */
     if (++auto_attack_timer >= 120) {
       auto_attack_timer = 0;
       damage_target(4);
@@ -687,9 +683,10 @@ static void update_combat(uint8_t pressed) {
       }
     }
   } else {
-    /* Keep the target selected while out of range; attacks pause until close. */
+    /* Keep target selected while out of range; show that it is out of reach. */
     auto_attack_timer = 0;
     enemy_attack_timer = 0;
+    put_str(0, 17, "Target out of range ");
   }
 
   update_combat_hud();
