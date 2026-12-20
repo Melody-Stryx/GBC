@@ -1,19 +1,19 @@
-# Requires SDCC and devkitSMS (https://github.com/sverx/devkitSMS).
-# Set SMSLIB to the directory containing SMSlib.h, SMSlib.lib and crt0_sms.rel.
+# Requires SDCC 4.2+ and devkitSMS (https://github.com/sverx/devkitSMS).
+# Point SMSLIB at the devkitSMS/SMSlib directory.
 SDCC ?= sdcc
 MAKESMS ?= makesms
 SMSLIB ?= ../devkitSMS/SMSlib
+CRT0 ?= ../devkitSMS/crt0/crt0_sms.rel
 
 TARGET = aqworlds
-SOURCE = main.c
 
 all: $(TARGET).sms
 
-main.rel: $(SOURCE)
-	$(SDCC) -c -mz80 --peep-file $(SMSLIB)/peep-rules.txt -I$(SMSLIB) $(SOURCE)
+main.rel: main.c
+	$(SDCC) -c -mz80 --peep-file $(SMSLIB)/src/peep-rules.txt -I$(SMSLIB)/src main.c
 
 $(TARGET).ihx: main.rel
-	$(SDCC) -o $(TARGET).ihx -mz80 --no-std-crt0 --data-loc 0xC000 $(SMSLIB)/crt0_sms.rel main.rel $(SMSLIB)/SMSlib.lib
+	$(SDCC) -o $(TARGET).ihx -mz80 --no-std-crt0 --data-loc 0xC000 $(CRT0) main.rel $(SMSLIB)/SMSlib.lib
 
 $(TARGET).sms: $(TARGET).ihx
 	$(MAKESMS) $(TARGET).ihx $(TARGET).sms
