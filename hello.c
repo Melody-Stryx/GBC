@@ -377,9 +377,15 @@ static uint8_t decisive_strike_cooldown = 0;
 static uint8_t previous_keys = 0;
 
 static const uint8_t slime_sprite_tiles[] = {
-  /* Broad rounded body, bright centre, dark outline, two visible eyes. */
-  0x00,0x00, 0x3C,0x00, 0x7E,0x00, 0xFF,0x00,
-  0xFF,0x00, 0xFF,0x00, 0x7E,0x00, 0x3C,0x00
+  /* 8x8 slime: rounded green body, dark eyes and a bright centre. */
+  0x00,0x00,
+  0x3C,0x00,
+  0x7E,0x42,
+  0xFF,0xC3,
+  0xFF,0xDB,
+  0xFF,0xC3,
+  0x7E,0x7E,
+  0x3C,0x3C
 };
 static const palette_color_t slime_palette[4] = {
   RGB(0,0,0), RGB(2,12,4), RGB(8,25,9), RGB(19,31,16)
@@ -613,8 +619,6 @@ static void damage_target(uint8_t damage) {
       clear_caption();
       put_str(1, 14, "Slime defeated!");
     }
-    wait_frames(35);
-    clear_caption();
   }
 }
 
@@ -622,7 +626,7 @@ static void update_combat(uint8_t keys, uint8_t pressed) {
   uint8_t index;
   if (decisive_strike_cooldown) --decisive_strike_cooldown;
 
-  if ((pressed & J_A) && jars_quest_state == 1) {
+  if (pressed & J_A) {
     uint8_t nearby = adjacent_slime();
     if (nearby) {
       if (target_slime == nearby) target_slime = 0;
@@ -699,6 +703,7 @@ static void run_newbie_controls(void) {
     keys = joypad();
     pressed = (uint8_t)(keys & (uint8_t)~previous_keys);
 
+    update_slime_respawns();
     update_combat(keys, pressed);
 
     if ((pressed & J_A) && dogear_is_adjacent() && !target_slime) {
