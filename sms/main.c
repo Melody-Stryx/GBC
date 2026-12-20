@@ -214,7 +214,7 @@ static void draw_opening_scene(void) {
   print_at(3, 2, "*       *       *");
   print_at(2, 5, "        *");
   SMS_initSprites();
-  SMS_addSprite(112, 80, SPR_HERO_RAISED);
+  SMS_addSprite(112, 80, SPR_PLAYER);
   SMS_waitForVBlank();
   SMS_copySpritestoSAT();
 }
