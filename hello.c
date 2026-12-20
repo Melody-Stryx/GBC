@@ -622,13 +622,19 @@ static void damage_target(uint8_t damage) {
   }
 }
 
-static void update_combat(uint8_t keys, uint8_t pressed) {
+static void update_combat(uint8_t pressed) {
   uint8_t index;
   if (decisive_strike_cooldown) --decisive_strike_cooldown;
 
-  if (pressed & J_A) {
+  if (pressed & (J_A | J_B)) {
     uint8_t nearby = adjacent_slime();
-    if (nearby) {
+    if (nearby && !target_slime) {
+      /* AQW skills can auto-select a target when none is selected. */
+      target_slime = nearby;
+      auto_attack_timer = 0;
+      enemy_attack_timer = 0;
+      clear_caption();
+    } else if ((pressed & J_A) && nearby) {
       if (target_slime == nearby) target_slime = 0;
       else target_slime = nearby;
       auto_attack_timer = 0;
@@ -678,8 +684,6 @@ static void update_combat(uint8_t keys, uint8_t pressed) {
         enemy_attack_timer = 0;
         clear_caption();
         put_str(1, 14, "You were defeated.");
-        wait_frames(45);
-        clear_caption();
       }
     }
   } else {
@@ -704,7 +708,7 @@ static void run_newbie_controls(void) {
     pressed = (uint8_t)(keys & (uint8_t)~previous_keys);
 
     update_slime_respawns();
-    update_combat(keys, pressed);
+    update_combat(pressed);
 
     if ((pressed & J_A) && dogear_is_adjacent() && !target_slime) {
       show_dogear_dialogue();
