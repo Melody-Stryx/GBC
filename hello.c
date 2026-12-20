@@ -134,10 +134,14 @@ static void clear_scene(void) {
 }
 
 static void clear_caption(void) {
+  /* Text is drawn directly into the background tilemap, so clear every
+     gameplay/dialogue row, including the bottom row used by combat prompts. */
+  put_str(0, 12, "                    ");
   put_str(0, 13, "                    ");
   put_str(0, 14, "                    ");
   put_str(0, 15, "                    ");
   put_str(0, 16, "                    ");
+  put_str(0, 17, "                    ");
 }
 
 static void draw_castle(void) {
@@ -664,12 +668,15 @@ static void update_combat(uint8_t pressed) {
       if (!target_slime) return;
     }
 
-    if (++enemy_attack_timer >= 120) {
+    if (++enemy_attack_timer >= 45) {
       enemy_attack_timer = 0;
       if (player_hp > 2) player_hp -= 2;
       else player_hp = 0;
 
-      /* Warrior mana returns when struck; amount is a balance adaptation. */
+      /* Visible feedback confirms that the monster is attacking back. */
+      put_str(1, 12, "Slime hits you! -2");
+
+      /* Mana recovery is a GBC balance adaptation. */
       if (player_mana <= 95) player_mana += 5;
       else player_mana = 100;
 
